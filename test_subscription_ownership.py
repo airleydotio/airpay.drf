@@ -275,3 +275,20 @@ class TestCancelSubscriptionOwnership:
         assert response.status_code == 200, response.data
         own_sub.refresh_from_db()
         assert own_sub.status == "cancelled"
+
+
+@pytest.mark.django_db
+def test_inactive_plan_id_is_refused(monkeypatch):
+    from airpay.models import Subscriptions
+
+    monkeypatch.setattr("airpay.models.get_gateway_backend", lambda name: _FakeGatewayBackend())
+    caller = _user("caller")
+    plan = _plan()
+    plan.is_active = False
+    plan.save(update_fields=["is_active"])
+    req = APIRequestFactory().get("/api/airpay/subscribe/", {
+        "seller_id": str(_admin_seller().pk), "plan_id": str(plan.pk), "gateway": "razorpay"})
+    force_authenticate(req, user=caller)
+    response = CreateSubscriptions.as_view()(req)
+    assert response.status_code == 404
+    assert not Subscriptions.objects.filter(buyer=caller).exists()

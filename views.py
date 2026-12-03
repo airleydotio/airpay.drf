@@ -234,6 +234,15 @@ class CreateSubscriptions(ListAPIView):
             if not seller_id or not plan_id or not gateway or not buyer:
                 raise Exception("Invalid request")
             AirSeller.objects.get(id=seller_id)
+            if not AirPlan.objects.filter(pk=plan_id, is_active=True).exists():
+                # a switched-off plan (e.g. a retired tier) is never sold, even by its id
+                return SendResponse(
+                    status_code=http.HTTPStatus.NOT_FOUND,
+                    message="Plan not found",
+                    data=None,
+                    error=True,
+                    success=False,
+                ).send()
             subscription, created = Subscriptions.objects.get_or_create(
                 seller_id=seller_id,
                 plan_id=plan_id,
