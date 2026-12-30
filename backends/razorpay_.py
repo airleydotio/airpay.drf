@@ -1,6 +1,7 @@
 import datetime
 import json
 import logging
+import re
 import time
 from django.conf import settings
 import razorpay
@@ -13,6 +14,10 @@ logger = logging.getLogger(__name__)
 
 def get_string_else_default(value, default):
     return value if value is not None else default
+
+
+def format_razorpay_city(city):
+    return re.sub(r'[^a-zA-Z0-9]+', ' ', city).strip()
 
 
 def get_first_present_value(*values):
@@ -98,7 +103,7 @@ class AirRazorpayBackend:
                         'registered': {
                             'street1': get_string_else_default(registered_address.street1, 'Street 1'),
                             'street2': get_string_else_default(registered_address.street2, 'Street 2'),
-                            'city': registered_address.city,
+                            'city': format_razorpay_city(registered_address.city),
                             'state': registered_address.state,
                             'postal_code': registered_address.postal_code,
                             'country': 'IN'
@@ -106,7 +111,7 @@ class AirRazorpayBackend:
                         'operation': {
                             'street1': get_string_else_default(operations_address.street1, 'Street 1'),
                             'street2': get_string_else_default(operations_address.street2, 'Street 2'),
-                            'city': operations_address.city,
+                            'city': format_razorpay_city(operations_address.city),
                             'state': operations_address.state,
                             'postal_code': operations_address.postal_code,
                             'country': 'IN'
@@ -194,7 +199,7 @@ class AirRazorpayBackend:
             'addresses': {
                 'residential': {
                     'street': registered_address.street1 + ' ' + registered_address.street2,
-                    'city': registered_address.city,
+                    'city': format_razorpay_city(registered_address.city),
                     'state': registered_address.state,
                     'postal_code': registered_address.postal_code,
                     'country': registered_address.country
@@ -296,6 +301,9 @@ class AirRazorpayBackend:
             "callback_method": "get",
         })
         return link
+
+    def cancel_payment_link(self, link_id):
+        return self.client.payment_link.cancel(link_id)
 
     def get_payment_link(self, link_id):
         return self.client.payment_link.fetch(link_id)
