@@ -58,8 +58,6 @@ class AirRazorpayBackend:
         request_body_ = None
         try:
             data.refresh_from_db()
-            if data.seller.razorpay_account_id:
-                return print('Linked account already created')
             address = data.addresses.all()
             registered_address = address.filter(type='registered')
             operations_address = address.filter(type='individual')
@@ -138,7 +136,19 @@ class AirRazorpayBackend:
                 data.pk,
                 format_for_log(request_body_),
             )
-            account = self.client.account.create(request_body_)
+            if data.seller.razorpay_account_id:
+                account = self.client.account.edit(
+                    data.seller.razorpay_account_id,
+                    request_body_,
+                )
+                logger.info(
+                    'Razorpay linked account update response seller_id=%s onboarding_id=%s response=%s',
+                    data.seller.pk,
+                    data.pk,
+                    format_for_log(account),
+                )
+            else:
+                account = self.client.account.create(request_body_)
             logger.info(
                 'Razorpay linked account create response seller_id=%s onboarding_id=%s response=%s',
                 data.seller.pk,
