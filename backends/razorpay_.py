@@ -86,14 +86,11 @@ class AirRazorpayBackend:
                 if gstin is not None:
                     legal_info['gst'] = gstin
 
+            account_id = data.seller.razorpay_account_id
             request_body_ = {
-                'email': data.email,
                 'phone': data.phone_number.replace("+91", '').replace(" ", ""),
-                'type': 'route',
-                'reference_id': time_based_reference_id(),
                 'legal_business_name': data.legal_business_name,
                 'customer_facing_business_name': data.customer_facing_business_name,
-                'business_type': data.business_type,
                 'profile': {
                     'category': data.business_category,
                     'subcategory': data.sub_business_category,
@@ -127,6 +124,13 @@ class AirRazorpayBackend:
                     },
                 },
             }
+            if not account_id:
+                request_body_.update({
+                    'email': data.email,
+                    'type': 'route',
+                    'reference_id': time_based_reference_id(),
+                    'business_type': data.business_type,
+                })
             if legal_info:
                 request_body_['legal_info'] = legal_info
 
@@ -136,9 +140,9 @@ class AirRazorpayBackend:
                 data.pk,
                 format_for_log(request_body_),
             )
-            if data.seller.razorpay_account_id:
+            if account_id:
                 account = self.client.account.edit(
-                    data.seller.razorpay_account_id,
+                    account_id,
                     request_body_,
                 )
                 logger.info(
